@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Love Money Creator</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Manrope:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#24103a;--card:#351a52;--line:#56327a;--fg:#fff6fb;--soft:#cdb8e0;--pink:#ff5c9d;--coin:#ffcf4a}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 Manrope,system-ui,sans-serif}
+main{max-width:980px;margin:auto;padding:28px 16px 48px}
+h1{font:800 clamp(1.9rem,7vw,3.6rem)/1.1 Unbounded,sans-serif;margin:12px 0}
+h2,.stat b{font-family:Unbounded,sans-serif;overflow-wrap:anywhere}
+nav,form{display:flex;flex-wrap:wrap;gap:8px}nav{margin:24px 0}
+button,input,select{font:inherit;border-radius:14px;border:2px solid var(--line);padding:12px 18px;background:var(--card);color:var(--fg)}
+button{cursor:pointer;font-weight:700}
+form button{background:var(--coin);border-color:var(--coin);color:var(--bg)}
+nav button[aria-pressed=true]{background:var(--pink);border-color:var(--pink);color:var(--bg)}
+input{flex:1;min-width:200px}label{display:block;margin:10px 0}
+:focus-visible{outline:3px solid var(--coin);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;margin-top:16px}
+.stat,.card{background:var(--card);border-radius:18px;overflow:hidden}
+.stat{padding:18px}.stat b{display:block;font-size:1.5rem;color:var(--coin)}
+.card{text-decoration:none;color:inherit}.card img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+.card div{padding:12px}.card small{display:block;color:var(--soft);margin-top:6px}
+.chart{display:flex;align-items:flex-end;gap:6px;height:140px;margin-top:16px}
+.chart i{flex:1;background:var(--pink);border-radius:8px 8px 0 0;min-height:4px}
+.who{display:flex;align-items:center;gap:14px}.who img{width:72px;border-radius:50%}
+#sum{font-size:2rem;color:var(--coin)}footer{margin-top:48px;color:var(--soft);font-size:.85rem}footer a{color:inherit}
+</style></head><body><main>
+<h1>Love Money Creator</h1>
+<p>Разбирай каналы и ищи идеи для своих видео. Бесплатно.</p>
+<form id="kf"><input id="key" type="password" autocomplete="off" placeholder="Твой ключ YouTube Data API" aria-label="API-ключ"><button>Сохранить</button></form>
+<p id="ks">Ключ остаётся в этом браузере. <a href="https://console.cloud.google.com" style="color:inherit">Получить бесплатно</a></p>
+<nav><button data-t="channel" aria-pressed="true">Канал</button><button data-t="niche">Ниши</button><button data-t="top">Популярное</button><button data-t="title">Название</button><button data-t="money">Доход</button></nav>
+
+<section id="channel"><form id="f"><input id="q" required placeholder="youtube.com/@канал или @канал" aria-label="Канал"><button>Разобрать канал</button></form><div id="out" aria-live="polite"></div></section>
+<section id="niche" hidden><form id="nf"><input id="nq" required placeholder="Тема, например: рецепты без духовки" aria-label="Тема"><button>Найти видео за 30 дней</button></form><div id="nout" aria-live="polite"></div></section>
+<section id="top" hidden><form id="tf"><select id="reg" aria-label="Страна"><option value="KZ">Казахстан</option><option value="RU">Россия</option><option value="US">США</option></select><button>Показать чарт</button></form><div id="tout" aria-live="polite"></div></section>
+<section id="title" hidden><input id="tt" placeholder="Название твоего видео" aria-label="Название видео" style="width:100%"><p id="tip"></p></section>
+<section id="money" hidden><p>Расчёт по твоим цифрам. RPM это доход за 1000 просмотров.</p>
+<label>Просмотров в месяц <input id="mv" type="number" min="0" value="10000"></label>
+<label>RPM от, $ <input id="r1" type="number" min="0" step="0.1" value="0.2"></label>
+<label>RPM до, $ <input id="r2" type="number" min="0" step="0.1" value="2"></label>
+<h2 id="sum"></h2><p>Это пример, а не обещание дохода.</p></section>
+
+<footer>Данные получены через YouTube API. Пользуясь сайтом, ты принимаешь <a href="https://www.youtube.com/t/terms">условия YouTube</a>. <a href="https://policies.google.com/privacy">Политика конфиденциальности Google</a>.</footer>
+</main><script>
+// ВСТАВЬ СВОЙ КЛЮЧ МЕЖДУ КАВЫЧКАМИ В СТРОКЕ НИЖЕ
+const MY_KEY = 'AIzaSyCO075uZ5UzLndqDBgSovdsdvmk7HlV7CQ';
+
+const HAS_KEY=!MY_KEY.startsWith('ВСТАВЬ');
+let KEY=MY_KEY;if(!HAS_KEY){KEY='';try{KEY=localStorage.getItem('ytkey')||''}catch(e){}}
+
+const $=id=>document.getElementById(id);
+const n=v=>v==null?'скрыто':Number(v).toLocaleString('ru-RU');
+function el(tag,parent,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;parent.append(e);return e}
+async function yt(path,params){
+ if(!KEY)throw new Error('Сначала введи свой API-ключ вверху страницы и нажми «Сохранить».');
+ const r=await fetch('https://www.googleapis.com/youtube/v3/'+path+'?'+new URLSearchParams({...params,key:KEY}));
+ if(!r.ok)throw new Error('YouTube не ответил (код '+r.status+'). Проверь ключ и дневной лимит.');
+ return r.json()}
+const videos=async ids=>ids.length?(await yt('videos',{part:'snippet,statistics',id:ids.join(',')})).items:[];
+function cards(items,box){const g=el('div',box,'','grid');
+ items.forEach(v=>{const a=el('a',g,'','card');a.href='https://youtu.be/'+v.id;a.target='_blank';
+  const i=el('img',a);i.src=v.snippet.thumbnails.medium.url;i.alt='';
+  const d=el('div',a);el('b',d,v.snippet.title);
+  el('small',d,v.snippet.channelTitle+', '+new Date(v.snippet.publishedAt).toLocaleDateString('ru-RU')+', просмотры: '+n(v.statistics.viewCount))});
+ if(!items.length)el('p',box,'Видео не найдены. Попробуй другой запрос.')}
+function on(form,out,job){$(form).onsubmit=async e=>{e.preventDefault();const box=$(out);box.textContent='Загружаю…';
+ try{const draw=await job();box.textContent='';draw(box)}catch(err){box.textContent=err.message}}}
+if(HAS_KEY){$('kf').hidden=true;$('ks').hidden=true}else $('key').value=KEY;
+$('kf').onsubmit=e=>{e.preventDefault();KEY=$('key').value.trim();try{localStorage.setItem('ytkey',KEY)}catch(x){}$('ks').textContent=KEY?'Ключ сохранён.':'Ключ удалён.'};
+on('f','out',async()=>{
+ const s=$('q').value.trim(),id=s.match(/UC[\w-]{22}/),h=s.match(/@([^\/?#\s]+)/);
+ let name=h?h[1]:s;try{name=decodeURIComponent(name)}catch(e){}
+ const c=(await yt('channels',{part:'snippet,statistics,contentDetails',...(id?{id:id[0]}:{forHandle:name})})).items?.[0];
+ if(!c)throw new Error('Канал не найден. Проверь ссылку.');
+ let list=[];
+ if(+c.statistics.videoCount){const p=await yt('playlistItems',{part:'contentDetails',maxResults:'12',playlistId:c.contentDetails.relatedPlaylists.uploads});list=await videos(p.items.map(i=>i.contentDetails.videoId))}
+ return box=>{const w=el('div',box,'','who');const img=el('img',w);img.src=c.snippet.thumbnails.default.url;img.alt='';el('h2',w,c.snippet.title);
+  const g=el('div',box,'','grid'),st=c.statistics;
+  [['Подписчики',st.hiddenSubscriberCount?null:st.subscriberCount],['Просмотры',st.viewCount],['Видео',st.videoCount]].forEach(([k,v])=>{const d=el('div',g,'','stat');el('b',d,n(v));el('span',d,k)});
+  if(list.length){el('h2',box,'Просмотры свежих видео');const chart=el('div',box,'','chart');const max=Math.max(1,...list.map(v=>+v.statistics.viewCount||0));
+   [...list].reverse().forEach(v=>{const b=el('i',chart);b.style.height=(+v.statistics.viewCount||0)/max*100+'%';b.title=v.snippet.title+': '+n(v.statistics.viewCount)});
+   el('small',box,'Слева старые, справа новые.')}
+  cards(list,box)}});
+on('nf','nout',async()=>{
+ const found=await yt('search',{part:'id',type:'video',q:$('nq').value,order:'viewCount',maxResults:'12',publishedAfter:new Date(Date.now()-30*864e5).toISOString()});
+ const list=await videos(found.items.map(i=>i.id.videoId));return box=>cards(list,box)});
+on('tf','tout',async()=>{const r=await yt('videos',{part:'snippet,statistics',chart:'mostPopular',regionCode:$('reg').value,maxResults:'18'});return box=>cards(r.items,box)});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>document.querySelectorAll('nav button').forEach(x=>{x.setAttribute('aria-pressed',x===b);$(x.dataset.t).hidden=x!==b}));
+$('tt').oninput=()=>{const l=$('tt').value.trim().length;$('tip').textContent=!l?'':(l>60?'Длинновато, конец могут обрезать. ':'Длина нормальная. ')+'Знаков: '+l+'. Главную мысль поставь в начало.'};
+function calc(){const f=id=>'$'+Math.round($('mv').value*$(id).value/1000).toLocaleString('ru-RU');$('sum').textContent=f('r1')+' – '+f('r2')+' в месяц'}
+['mv','r1','r2'].forEach(i=>$(i).oninput=calc);calc();
+</script></body></html>
